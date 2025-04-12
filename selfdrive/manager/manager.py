@@ -368,9 +368,19 @@ def manager_thread() -> None:
     if shutdown:
       break
 
+
 def main() -> None:
+  prepare_only = os.getenv("PREPAREONLY") is not None
+
   manager_init()
-  if os.getenv("PREPAREONLY") is not None:
+
+  # Start UI early so prepare can happen in the background
+  if not prepare_only:
+    managed_processes['ui'].start()
+
+  manager_prepare()
+
+  if prepare_only:
     return
 
   # SystemExit on sigterm
@@ -394,6 +404,7 @@ def main() -> None:
   elif params.get_bool("DoShutdown"):
     cloudlog.warning("shutdown")
     HARDWARE.shutdown()
+
 
 def get_support_car_list():
   cars = dict({"cars": []})
